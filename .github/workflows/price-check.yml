@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'price_check.py'
+      - '.github/workflows/price-check.yml'
 
 permissions:
   contents: read
@@ -11,6 +17,7 @@ permissions:
 jobs:
   price-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -21,5 +28,11 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Preise prüfen
-        run: python price_check.py
+      - name: Python kontrollieren
+        run: python --version
+
+      - name: Preise pruefen
+        run: python -u price_check.py
+
+      - name: Abschluss
+        run: echo "PriceRadar fertig"
