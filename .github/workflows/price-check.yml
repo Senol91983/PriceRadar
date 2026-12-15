@@ -21,6 +21,5 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Test
-        run: echo "PriceRadar gestartet"
-
+      - name: Preise überprüfen
+        run: python price_check.py
