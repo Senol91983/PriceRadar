@@ -1,1 +1,17 @@
-[]
+[][
+  {
+    "name": "Bambu Lab P2S Combo",
+    "url": "https://eu.store.bambulab.com/products/p2s",
+    "target": 500
+  },
+  {
+    "name": "Snapmaker U1",
+    "url": "https://eu.snapmaker.com/products/snapmaker-u1-3d-printer?variant=44375406772363",
+    "target": 500
+  },
+  {
+    "name": "DJI Osmo Pocket 3",
+    "url": "https://store.dji.com/de/product/osmo-pocket-3?set_region=DE",
+    "target": 200
+  }
+]
