@@ -1,1 +1,167 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PriceRadar</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:white;font-family:Arial,sans-serif}
+main{max-width:800px;margin:auto;padding:18px}
+h1{color:#2dd4bf;font-size:36px}
+p{color:#94a3b8}
+section,article{background:#1e293b;padding:18px;border-radius:16px;margin:15px 0}
+input,button{width:100%;padding:14px;margin:6px 0;border:0;border-radius:10px;font-size:16px}
+input{background:#334155;color:white}
+button{background:#2dd4bf;color:#071b19;font-weight:bold}
+.delete{background:#dc2626;color:white}
+.price{font-size:30px;font-weight:bold;color:#2dd4bf}
+a{color:#2dd4bf}
+</style>
+</head>
+<body>
+<main>
+<h1>◉ PriceRadar</h1>
+<p>Dein persönlicher Preisalarm</p>
 
+<section>
+<h2>🔔 Preisüberwachung</h2>
+<p>Prüfintervall geplant: 15 Minuten</p>
+<p>Automatik: Noch nicht verbunden</p>
+<button onclick="enableNotifications()">Benachrichtigungen erlauben</button>
+<small id="status"></small>
+</section>
+
+<section>
+<h2>🔍 Produkt hinzufügen</h2>
+<form id="productForm">
+<input id="name" placeholder="Produktname" required>
+<input id="url" type="url" placeholder="Shop-Link" required>
+<input id="price" type="number" min="0" step="0.01" placeholder="Aktueller Preis (€)" required>
+<input id="target" type="number" min="0" step="0.01" placeholder="Wunschpreis (€)" required>
+<button>+ Produkt beobachten</button>
+</form>
+</section>
+
+<section>
+<h2>📊 Meine Produkte</h2>
+<p id="count"></p>
+<div id="products"></div>
+</section>
+</main>
+
+<script>
+let products=[];
+try{
+products=JSON.parse(localStorage.getItem("priceradar")||"[]");
+}catch(e){}
+
+const $=id=>document.getElementById(id);
+const money=n=>Number(n).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+
+function save(){
+localStorage.setItem("priceradar",JSON.stringify(products));
+render();
+}
+
+$("productForm").onsubmit=function(e){
+e.preventDefault();
+const url=$("url").value;
+if(!/^https?:\/\//i.test(url)){
+alert("Bitte gültigen Shop-Link eingeben.");
+return;
+}
+const price=Number($("price").value);
+products.push({
+name:$("name").value,
+url:url,
+price:price,
+target:Number($("target").value),
+history:[{price:price,date:Date.now()}]
+});
+save();
+this.reset();
+};
+
+function element(tag,text,parent){
+const node=document.createElement(tag);
+node.textContent=text;
+parent.appendChild(node);
+return node;
+}
+
+function render(){
+$("products").replaceChildren();
+$("count").textContent=products.length+" Produkte";
+
+products.forEach((p,i)=>{
+const card=element("article","",$("products"));
+element("h3",p.name,card);
+element("div",money(p.price),card).className="price";
+element("p","Wunschpreis: "+money(p.target),card);
+
+if(p.price<=p.target){
+element("strong","🎉 Wunschpreis erreicht!",card);
+}
+
+const link=element("a","Zum Angebot",card);
+if(/^https?:\/\//i.test(p.url)){
+link.href=p.url;
+link.target="_blank";
+link.rel="noopener noreferrer";
+}
+
+const history=element("details","",card);
+element("summary","Preisverlauf",history);
+
+(p.history||[]).slice().reverse().forEach(h=>{
+element("p",new Date(h.date).toLocaleString("de-DE")+" – "+money(h.price),history);
+});
+
+const form=element("form","",card);
+const input=element("input","",form);
+input.type="number";
+input.min="0";
+input.step="0.01";
+input.required=true;
+input.placeholder="Neuer Preis (€)";
+element("button","Preis aktualisieren",form);
+
+form.onsubmit=e=>{
+e.preventDefault();
+const old=p.price;
+p.price=Number(input.value);
+p.history=p.history||[];
+p.history.push({price:p.price,date:Date.now()});
+save();
+
+if(p.price<old){
+alert("Preisalarm: "+p.name+" jetzt "+money(p.price));
+}
+};
+
+const remove=element("button","Produkt entfernen",card);
+remove.className="delete";
+remove.onclick=()=>{
+if(confirm("Produkt entfernen?")){
+products.splice(i,1);
+save();
+}
+};
+});
+}
+
+async function enableNotifications(){
+try{
+const permission=await Notification.requestPermission();
+$("status").textContent=permission==="granted"
+?"Berechtigung erteilt. Push-Dienst noch nicht verbunden."
+:"Benachrichtigungen nicht erlaubt.";
+}catch(e){
+$("status").textContent="Browser unterstützt diese Funktion nicht.";
+}
+}
+render();
+</script>
+</body>
+</html>
